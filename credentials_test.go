@@ -276,10 +276,10 @@ func TestNewKeyringStoreWithBackend(t *testing.T) {
 	}
 }
 
-func TestOperatingSystemKeyringDirect(t *testing.T) {
+func TestOperatingSystemKeyringOfflineBackend(t *testing.T) {
 	t.Parallel()
 	osk := operatingSystemKeyring{}
-	// Call Set (ignore result in case keyring is not configured on runner)
+	// TestMain installs the in-memory backend; no real OS keyring is touched.
 	_ = osk.Set("deviceauth-unit-test-never-used", "account", "val")
 	// Call Get on nonexistent
 	_, _ = osk.Get("deviceauth-unit-test-never-used", "account")

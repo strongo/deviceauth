@@ -1,7 +1,9 @@
 package deviceauth
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"os"
@@ -187,13 +189,13 @@ func encodeCredential(credential Credential) ([]byte, error) {
 	if credential.AccessToken == "" {
 		return nil, errors.New("deviceauth: access token is required")
 	}
-	encoded, _ := json.MarshalIndent(credential, "", "  ")
+	encoded, _ := json.Marshal(credential, jsonv1.DefaultOptionsV1(), jsontext.WithIndent("  "))
 	return append(encoded, '\n'), nil
 }
 
 func decodeCredential(encoded []byte) (Credential, error) {
 	var credential Credential
-	if err := json.Unmarshal(encoded, &credential); err != nil {
+	if err := json.Unmarshal(encoded, &credential, jsonv1.DefaultOptionsV1()); err != nil {
 		return Credential{}, fmt.Errorf("decode credential: %w", err)
 	}
 	if credential.AccessToken == "" {

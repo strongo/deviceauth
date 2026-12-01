@@ -3,7 +3,8 @@ package deviceauth
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -201,13 +202,13 @@ func (c *Client) UserInfo(ctx context.Context, token *oauth2.Token) (Identity, e
 		return Identity{}, responseError("userinfo", response)
 	}
 	var payload struct {
-		Subject  string          `json:"sub"`
-		Name     string          `json:"name"`
-		Email    string          `json:"email"`
-		Audience json.RawMessage `json:"aud"`
-		Scope    json.RawMessage `json:"scope"`
+		Subject  string            `json:"sub"`
+		Name     string            `json:"name"`
+		Email    string            `json:"email"`
+		Audience jsonv1.RawMessage `json:"aud"`
+		Scope    jsonv1.RawMessage `json:"scope"`
 	}
-	if err := json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&payload); err != nil {
+	if err := decodeFirstJSON(io.LimitReader(response.Body, 1<<20), &payload); err != nil {
 		return Identity{}, fmt.Errorf("decode userinfo: %w", err)
 	}
 	identity := Identity{
@@ -594,7 +595,7 @@ func isLoopbackHost(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-func decodeStringOrArray(raw json.RawMessage, field string, optional bool) ([]string, error) {
+func decodeStringOrArray(raw jsonv1.RawMessage, field string, optional bool) ([]string, error) {
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
 		if optional {
 			return nil, nil
@@ -602,7 +603,7 @@ func decodeStringOrArray(raw json.RawMessage, field string, optional bool) ([]st
 		return nil, fmt.Errorf("deviceauth: userinfo %s is required", field)
 	}
 	var single string
-	if err := json.Unmarshal(raw, &single); err == nil {
+	if err := json.Unmarshal(raw, &single, jsonv1.DefaultOptionsV1()); err == nil {
 		values := compactStrings(strings.Fields(single))
 		if len(values) == 0 && !optional {
 			return nil, fmt.Errorf("deviceauth: userinfo %s is required", field)
@@ -610,7 +611,7 @@ func decodeStringOrArray(raw json.RawMessage, field string, optional bool) ([]st
 		return values, nil
 	}
 	var many []string
-	if err := json.Unmarshal(raw, &many); err != nil {
+	if err := json.Unmarshal(raw, &many, jsonv1.DefaultOptionsV1()); err != nil {
 		return nil, fmt.Errorf("deviceauth: userinfo %s must be a string or string array", field)
 	}
 	values := compactStrings(many)
@@ -683,7 +684,7 @@ func responseError(operation string, response *http.Response) error {
 	var payload struct {
 		Error string `json:"error"`
 	}
-	_ = json.NewDecoder(io.LimitReader(response.Body, 4096)).Decode(&payload)
+	_ = decodeFirstJSON(io.LimitReader(response.Body, 4096), &payload)
 	return &ResponseError{
 		Operation:  operation,
 		StatusCode: response.StatusCode,
