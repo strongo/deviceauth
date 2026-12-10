@@ -2,7 +2,7 @@ module github.com/strongo/deviceauth
 
 go 1.27.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/zalando/go-keyring v0.2.8
